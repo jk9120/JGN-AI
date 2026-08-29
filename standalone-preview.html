@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JGN AI Assistant - Sahil Bhai's Smart Book Reader & Hindi Translator</title>
+  
+  <!-- Meta tags -->
+  <meta name="description" content="JGN AI Assistant - Smart AI Book & Document Reader and English to Hindi Translator with Voice narration for Sahil Bhai, created by JGN Bhai." />
+  <meta name="theme-color" content="#080c18" />
+
+  <!-- Google Fonts: Outfit, Poppins, Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- React 18, Babel, Tesseract, Lucide, Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.0/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="src/index.css" />
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Sample Book Pages
+    const SAMPLE_PAGES = [
+      {
+        id: 'science-discovery',
+        title: '🔬 Science - Solar System (English)',
+        category: 'Science Book',
+        badge: 'English ➔ Hindi',
+        imageUrl: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=600&q=80',
+        extractedText: `The Solar System is the gravitationally bound system of the Sun and the objects that orbit it. The Sun is a massive ball of glowing hot gases and accounts for over 99.8 percent of the entire mass of the solar system.
+
+There are eight planets orbiting the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune. Earth is the only known planet that supports life because of its ideal temperature, liquid water, and protective atmosphere.`,
+        hindiTranslation: `सौर मंडल (Solar System) सूर्य और उसकी परिक्रमा करने वाले सभी खगोलीय पिंडों का गुरुत्वाकर्षण से बंधा हुआ तंत्र है। सूर्य चमकती हुई अत्यधिक गर्म गैसों का एक विशाल गोला है और यह पूरे सौरमंडल के कुल द्रव्यमान का 99.8 प्रतिशत से अधिक हिस्सा रखता है।
+
+सूर्य की परिक्रमा करने वाले आठ मुख्य ग्रह हैं: बुध (Mercury), शुक्र (Venus), पृथ्वी (Earth), मंगल (Mars), बृहस्पति (Jupiter), शनि (Saturn), अरुण (Uranus), और वरुण (Neptune)। पृथ्वी एकमात्र ऐसा ज्ञात ग्रह है जहाँ जीवन संभव है, क्योंकि यहाँ का तापमान अनुकूल है, तरल जल मौजूद है और सुरक्षात्मक वायुमंडल है।`,
+        meaningBreakdown: [
+          { word: "Gravitationally bound", meaning: "गुरुत्वाकर्षण बल से बंधा हुआ" },
+          { word: "Orbit", meaning: "परिक्रमा या चक्कर लगाना" },
+          { word: "Massive", meaning: "अत्यधिक विशाल / बहुत बड़ा" },
+          { word: "Atmosphere", meaning: "वायुमंडल (हवा का सुरक्षा घेरा)" }
+        ]
+      },
+      {
+        id: 'moral-story',
+        title: '📖 Motivation - Power of Habits (English)',
+        category: 'Self Help Book',
+        badge: 'English ➔ Hindi',
+        imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80',
+        extractedText: `Success is not a one-time event; it is the result of small daily habits repeated consistently. When you improve by just one percent every single day, the compounding effect creates massive transformation over time.
+
+Do not wait for motivation to start. Discipline and small continuous steps will always take you further than sudden bursts of motivation. Believe in your hard work.`,
+        hindiTranslation: `सफलता कोई एक दिन में होने वाली घटना नहीं है; यह रोज़ाना दोहराई जाने वाली छोटी-छोटी अच्छी आदतों का परिणाम होती है। जब आप हर दिन केवल एक प्रतिशत भी खुद को बेहतर बनाते हैं, तो समय के साथ इसका चक्रवृद्धि प्रभाव (Compounding Effect) एक बहुत बड़ा बदलाव ला देता है।
+
+काम शुरू करने के लिए केवल मोटिवेशन का इंतज़ार मत कीजिए। अनुशासन (Discipline) और लगातार उठाए गए छोटे कदम हमेशा अचानक आने वाले जोश से कहीं आगे ले जाते हैं। अपनी मेहनत पर भरोसा रखिए।`,
+        meaningBreakdown: [
+          { word: "Consistently", meaning: "लगातार / निरंतर रूप से" },
+          { word: "Compounding effect", meaning: "चक्रवृद्धि प्रभाव (समय के साथ कई गुना बढ़ना)" },
+          { word: "Discipline", meaning: "अनुशासन और नियमबद्धता" },
+          { word: "Transformation", meaning: "बड़ा बदलाव / कायापलट" }
+        ]
+      },
+      {
+        id: 'hindi-literature',
+        title: '🇮🇳 Hindi Literature - साहस और कर्म',
+        category: 'Hindi Textbook',
+        badge: 'Pure Hindi Reader',
+        imageUrl: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=600&q=80',
+        extractedText: `लहरों से डर कर नौका पार नहीं होती,
+कोशिश करने वालों की कभी हार नहीं होती।
+नन्हीं चींटी जब दाना लेकर चलती है,
+चढ़ती दीवारों पर सौ बार फिसलती है।
+मन का विश्वास रगों में साहस भरता है,
+चढ़कर गिरना, गिरकर चढ़ना ना अखरता है।
+आखिर उसकी मेहनत बेकार नहीं होती,
+कोशिश करने वालों की कभी हार नहीं होती।`,
+        hindiTranslation: `यह प्रसिद्ध कविता हमें सिखाती है कि जीवन में कठिनाइयों और असफलताओं से घबराना नहीं चाहिए। जिस तरह छोटी चींटी बार-बार गिरकर भी दीवार पर चढ़ने का प्रयास नहीं छोड़ती, उसी तरह निरंतर मेहनत और अडिग विश्वास से असंभव लक्ष्य भी प्राप्त किया जा सकता है।`,
+        meaningBreakdown: [
+          { word: "नौका", meaning: "नाव या किश्ती" },
+          { word: "विश्वास", meaning: "भरोसा और आत्मविश्वास" },
+          { word: "साहस", meaning: "हिम्मत और पराक्रम" },
+          { word: "अखरता", meaning: "बुरा लगना या खटकना" }
+        ]
+      }
+    ];
+
+    // Speech Engine helper
+    class SpeechEngine {
+      constructor() {
+        this.synth = window.speechSynthesis;
+        this.isSpeaking = false;
+        this.isPaused = false;
+      }
+      getVoices() {
+        return this.synth ? this.synth.getVoices() : [];
+      }
+      getBestVoice(lang = 'hi') {
+        const voices = this.getVoices();
+        if (lang === 'hi') {
+          return voices.find(v => v.lang.includes('hi') || v.name.toLowerCase().includes('hindi') || v.name.toLowerCase().includes('kalpana') || v.name.toLowerCase().includes('hemant')) || voices[0];
+        }
+        return voices.find(v => v.lang.includes('en-IN') || v.lang.startsWith('en')) || voices[0];
+      }
+      speakGreeting(onDone = () => {}) {
+        const text = "Hello! Mujhe JGN Bhai Ne Sahil Bhai ki madad krne ke liye banaya hai. Mai JGN AI hu! Aap kisi bhi kitaab ya photo ko upload karein, mai use padh kar sunaunga aur uska Hindi meaning bhi samjhaunga.";
+        this.speak(text, { lang: 'hi', onEnd: onDone });
+      }
+      speak(text, options = {}) {
+        if (!this.synth) return;
+        this.stop();
+        if (!text || !text.trim()) return;
+
+        const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, '').trim());
+        const lang = options.lang || (/[\u0900-\u097F]/.test(text) ? 'hi' : 'en');
+        const voice = options.voice || this.getBestVoice(lang);
+        if (voice) utterance.voice = voice;
+        utterance.rate = options.rate || 1.0;
+
+        utterance.onstart = () => {
+          this.isSpeaking = true;
+          this.isPaused = false;
+          if (options.onStart) options.onStart();
+        };
+        utterance.onend = () => {
+          this.isSpeaking = false;
+          this.isPaused = false;
+          if (options.onEnd) options.onEnd();
+        };
+        utterance.onerror = (e) => {
+          this.isSpeaking = false;
+          this.isPaused = false;
+          if (options.onEnd) options.onEnd();
+        };
+        utterance.onboundary = (e) => {
+          if (options.onBoundary) options.onBoundary(e);
+        };
+        this.synth.speak(utterance);
+      }
+      pause() {
+        if (this.synth && this.synth.speaking) {
+          this.synth.pause();
+          this.isPaused = true;
+        }
+      }
+      resume() {
+        if (this.synth && this.synth.paused) {
+          this.synth.resume();
+          this.isPaused = false;
+        }
+      }
+      stop() {
+        if (this.synth) {
+          this.synth.cancel();
+          this.isSpeaking = false;
+          this.isPaused = false;
+        }
+      }
+    }
+
+    const speech = new SpeechEngine();
+
+    // App Main Component
+    function App() {
+      const [isWelcomeOpen, setIsWelcomeOpen] = useState(true);
+      const [selectedSample, setSelectedSample] = useState(SAMPLE_PAGES[0]);
+      const [extractedText, setExtractedText] = useState(SAMPLE_PAGES[0].extractedText);
+      const [hindiTranslation, setHindiTranslation] = useState(SAMPLE_PAGES[0].hindiTranslation);
+      const [vocabList, setVocabList] = useState(SAMPLE_PAGES[0].meaningBreakdown);
+      const [currentImage, setCurrentImage] = useState(SAMPLE_PAGES[0].imageUrl);
+      const [mobileTab, setMobileTab] = useState('reader'); // 'scanner' | 'reader' | 'chat'
+      
+      const [activeTab, setActiveTab] = useState('original');
+      const [isSpeaking, setIsSpeaking] = useState(false);
+      const [isPaused, setIsPaused] = useState(false);
+      const [speechRate, setSpeechRate] = useState(1.0);
+      const [isScanning, setIsScanning] = useState(false);
+      const [scanPct, setScanPct] = useState(0);
+      const [scanMsg, setScanMsg] = useState('');
+      
+      const [messages, setMessages] = useState([
+        { sender: 'ai', text: "Namaste Sahil Bhai! 🙏 Mai JGN AI hu. Kitaab se juda koi bhi sawal puchein, mai bol kar samjhaungi!" }
+      ]);
+      const [chatInput, setChatInput] = useState('');
+      const fileInputRef = useRef(null);
+
+      const handleActivate = () => {
+        setIsWelcomeOpen(false);
+        if (window.confetti) {
+          window.confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+        }
+        speech.speakGreeting();
+      };
+
+      const handlePlay = () => {
+        const text = activeTab === 'original' ? extractedText : hindiTranslation;
+        const lang = activeTab === 'hindi' ? 'hi' : 'en';
+
+        if (isSpeaking && isPaused) {
+          speech.resume();
+          setIsPaused(false);
+          return;
+        }
+
+        setIsSpeaking(true);
+        setIsPaused(false);
+        speech.speak(text, {
+          lang,
+          rate: speechRate,
+          onEnd: () => {
+            setIsSpeaking(false);
+            setIsPaused(false);
+          }
+        });
+      };
+
+      const handlePause = () => {
+        speech.pause();
+        setIsPaused(true);
+      };
+
+      const handleStop = () => {
+        speech.stop();
+        setIsSpeaking(false);
+        setIsPaused(false);
+      };
+
+      const handleFile = async (e) => {
+        if (!e.target.files || !e.target.files[0]) return;
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const imgData = ev.target.result;
+          setCurrentImage(imgData);
+          setIsScanning(true);
+          setScanMsg('AI Model se kitab scan ho rahi hai...');
+          setScanPct(20);
+
+          try {
+            const TesseractLib = window.Tesseract;
+            const res = await TesseractLib.recognize(imgData, 'eng+hin', {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  setScanPct(Math.round((m.progress || 0) * 80) + 15);
+                  setScanMsg(`Scanning: ${Math.round((m.progress || 0) * 100)}%`);
+                }
+              }
+            });
+
+            const txt = res.data.text.trim();
+            setExtractedText(txt);
+            setScanMsg('Hindi Anuvad ho raha hai...');
+            
+            // Translate chunk via MyMemory API
+            const enc = encodeURIComponent(txt.substring(0, 400));
+            const trRes = await fetch(`https://api.mymemory.translated.net/get?q=${enc}&langpair=en|hi`);
+            const trData = await trRes.json();
+            const translated = trData?.responseData?.translatedText || txt;
+            setHindiTranslation(translated);
+
+            setScanPct(100);
+            setScanMsg('Scan safalta-purvak complete!');
+          } catch(err) {
+            console.error(err);
+            alert("Scan karne me samasya aayi. Kripya doosra photo try karein.");
+          } finally {
+            setIsScanning(false);
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleSendChat = (txt) => {
+        const q = (txt || chatInput).trim();
+        if (!q) return;
+
+        const newM = [...messages, { sender: 'user', text: q }];
+        setMessages(newM);
+        setChatInput('');
+
+        let reply = `Sahil Bhai, is kitab ke hisaab se: "${q}" ka mukhya uddeshya gyan aur samajh ko badhana hai. Aap "Hindi Meaning Suno" button daba kar poora audio sun sakte hain!`;
+        if (q.toLowerCase().includes('kaun') || q.toLowerCase().includes('who')) {
+          reply = "Sahil Bhai, Mai JGN AI hu! Mujhe JGN Bhai ne khas aapki padhai aur kitaabon ko aasan banane ke liye banaya hai.";
+        } else if (q.toLowerCase().includes('summary') || q.toLowerCase().includes('saransh')) {
+          reply = "Sahil Bhai, is page ka mukhya saransh ye hai ki niyamit abhyas aur mahatvapurna concepts ko samajhna hi sabse aage le jata hai!";
+        }
+
+        setTimeout(() => {
+          setMessages([...newM, { sender: 'ai', text: reply }]);
+          speech.speak(reply, { lang: 'hi' });
+        }, 400);
+      };
+
+      return (
+        <div className="app-wrapper">
+          {/* Welcome Modal */}
+          {isWelcomeOpen && (
+            <div className="modal-overlay">
+              <div className="welcome-modal-card">
+                <div className="hologram-avatar-wrap">
+                  <div className="hologram-ring-outer"></div>
+                  <div className="hologram-ring"></div>
+                  <div className="hologram-core">
+                    <span style={{ fontSize: '32px' }}>🤖</span>
+                  </div>
+                </div>
+                <div>
+                  <div className="sahil-badge" style={{ marginBottom: '0.4rem' }}>
+                    ✨ For Sahil Bhai • By JGN Bhai
+                  </div>
+                  <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.5rem', fontWeight: 800 }}>
+                    Namaste Sahil Bhai! 🙏
+                  </h2>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+                    Aapka Personal AI Book Reader & Translator
+                  </p>
+                </div>
+
+                <div className="welcome-quote-box">
+                  <div style={{ color: 'var(--accent-cyan)', fontWeight: 600, fontSize: '0.8rem', marginBottom: '0.3rem' }}>
+                    🎙️ JGN AI Voice Persona
+                  </div>
+                  "Hello! Mujhe JGN Bhai Ne Sahil Bhai ki madad krne ke liye banaya hai. Mai JGN AI hu! Aap kisi bhi kitaab ya photo ko upload karein, mai use padh kar sunaunga aur uska Hindi meaning bhi samjhaunga."
+                </div>
+
+                <button 
+                  id="btn-activate-jgn-ai"
+                  className="btn btn-primary" 
+                  style={{ width: '100%', padding: '0.9rem', fontSize: '1.05rem' }}
+                  onClick={handleActivate}
+                >
+                  🔊 Shuru Karein (Activate JGN AI) ➔
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Header */}
+          <header className="header-container">
+            <div className="header-content">
+              <div className="brand-section">
+                <div className="brand-logo-glow">
+                  <span style={{ fontSize: '22px' }}>🤖</span>
+                </div>
+                <div className="brand-title-group">
+                  <h1>
+                    JGN AI
+                    <span className="sahil-badge">✨ Sahil Bhai's AI</span>
+                  </h1>
+                  <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                    Created with ❤️ by <strong>JGN Bhai</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="header-actions">
+                <button 
+                  className={`voice-status-pill ${isSpeaking ? 'speaking' : ''}`}
+                  onClick={() => isSpeaking ? handleStop() : speech.speakGreeting()}
+                >
+                  <span>{isSpeaking ? '🔊 Bol Raha Hai...' : '🎙️ Intro Suno'}</span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Mobile Top Navigation Pills (Visible only on mobile/small screens) */}
+          <div className="mobile-nav-bar">
+            <button 
+              className={`mobile-nav-pill ${mobileTab === 'scanner' ? 'active' : ''}`}
+              onClick={() => setMobileTab('scanner')}
+            >
+              <span>📷 1. Scan Photo</span>
+            </button>
+            <button 
+              className={`mobile-nav-pill ${mobileTab === 'reader' ? 'active' : ''}`}
+              onClick={() => setMobileTab('reader')}
+            >
+              <span>📖 2. Padhna & Hindi</span>
+            </button>
+            <button 
+              className={`mobile-nav-pill ${mobileTab === 'chat' ? 'active' : ''}`}
+              onClick={() => setMobileTab('chat')}
+            >
+              <span>🤖 3. AI Chat</span>
+            </button>
+          </div>
+
+          {/* Main Grid */}
+          <main className="main-content">
+            {/* Left Column: Scanner */}
+            <div className={`section-panel-wrap ${mobileTab !== 'scanner' ? 'mobile-hidden' : ''}`}>
+              <div className="glass-panel">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <span>📸 Book & Photo Scanner</span>
+                  </div>
+                </div>
+
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  onChange={handleFile} 
+                  accept="image/*" 
+                  style={{ display: 'none' }} 
+                />
+
+                <div 
+                  className="upload-dropzone"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <div className="dropzone-icon-circle">
+                    <span style={{ fontSize: '24px' }}>📤</span>
+                  </div>
+                  <div>
+                    <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '1rem', fontWeight: 700 }}>
+                      Kitaab ya Photo Upload Karein
+                    </h4>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                      Gallery se photo chunein ya click karein
+                    </p>
+                  </div>
+                </div>
+
+                <div className="action-button-row">
+                  <button className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
+                    🖼️ Photo Chunein
+                  </button>
+                  <button className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
+                    📷 Camera Se Lein
+                  </button>
+                </div>
+
+                {currentImage && (
+                  <div className="image-preview-container">
+                    <img src={currentImage} alt="Scanned Document" />
+                    {isScanning && <div className="scan-laser-line"></div>}
+                  </div>
+                )}
+
+                {isScanning && (
+                  <div className="progress-container">
+                    <div className="progress-header">
+                      <span>{scanMsg}</span>
+                      <span>{scanPct}%</span>
+                    </div>
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${scanPct}%` }}></div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Sample Presets */}
+                <div style={{ marginTop: '1.25rem' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
+                    ✨ Demo Book Pages (Instant 1-Click Test)
+                  </div>
+                  <div className="sample-presets-grid">
+                    {SAMPLE_PAGES.map(s => (
+                      <div 
+                        key={s.id} 
+                        className={`sample-card ${selectedSample.id === s.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setSelectedSample(s);
+                          setCurrentImage(s.imageUrl);
+                          setExtractedText(s.extractedText);
+                          setHindiTranslation(s.hindiTranslation);
+                          setVocabList(s.meaningBreakdown);
+                          setMobileTab('reader');
+                          handleStop();
+                        }}
+                      >
+                        <span className="sample-badge">{s.badge}</span>
+                        <span className="sample-card-title">{s.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Reader */}
+            <div className={`section-panel-wrap ${mobileTab !== 'reader' ? 'mobile-hidden' : ''}`}>
+              <div className="glass-panel">
+                <div className="panel-header">
+                  <div className="panel-title">
+                    <span>📖 Smart Reader & Hindi Meaning</span>
+                  </div>
+                </div>
+
+                {/* Tabs */}
+                <div className="tabs-container">
+                  <button 
+                    id="tab-hindi-meaning"
+                    className={`tab-btn ${activeTab === 'hindi' ? 'active' : ''}`}
+                    onClick={() => { handleStop(); setActiveTab('hindi'); }}
+                  >
+                    ✨ Hindi Meaning (हिंदी अर्थ)
+                  </button>
+                  <button 
+                    id="tab-original-text"
+                    className={`tab-btn ${activeTab === 'original' ? 'active' : ''}`}
+                    onClick={() => { handleStop(); setActiveTab('original'); }}
+                  >
+                    📄 Original Text
+                  </button>
+                </div>
+
+                {/* Big Quick Narration Bar on Mobile */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.45rem 0.75rem', background: 'rgba(0, 242, 254, 0.08)', border: '1px solid rgba(0, 242, 254, 0.25)', borderRadius: 'var(--radius-sm)', marginBottom: '0.75rem' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--accent-cyan)' }}>
+                    {activeTab === 'hindi' ? '🗣️ Hindi Aawaz Me Suno:' : '🗣️ Original Text Padh Kar Suno:'}
+                  </span>
+                  <button 
+                    className="btn btn-primary" 
+                    style={{ padding: '0.4rem 0.85rem', fontSize: '0.82rem', minHeight: '34px', borderRadius: 'var(--radius-full)' }}
+                    onClick={handlePlay}
+                  >
+                    ▶️ {isSpeaking ? 'Dubara Suno' : 'Aawaz Me Suno'}
+                  </button>
+                </div>
+
+                {/* Text viewer */}
+                <div className={`text-viewer-box ${activeTab === 'hindi' ? 'hindi-mode' : ''}`}>
+                  {activeTab === 'original' ? extractedText : hindiTranslation}
+                </div>
+
+                {/* Vocabulary pills */}
+                {vocabList && vocabList.length > 0 && activeTab === 'original' && (
+                  <div className="vocab-section">
+                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent-cyan)', marginBottom: '0.4rem' }}>
+                      ✨ Key Words & Hindi Meaning:
+                    </div>
+                    <div className="vocab-grid">
+                      {vocabList.map((v, i) => (
+                        <div key={i} className="vocab-pill">
+                          <span className="vocab-eng">{v.word}</span>
+                          <span className="vocab-hin">{v.meaning}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Audio Controller */}
+                <div className="audio-controller-card">
+                  <div className="audio-controls-top">
+                    <div className="audio-play-btns">
+                      {isSpeaking && !isPaused ? (
+                        <button id="btn-pause-audio" className="btn-circle-play" onClick={handlePause}>
+                          ⏸️
+                        </button>
+                      ) : (
+                        <button id="btn-play-audio" className="btn-circle-play" onClick={handlePlay}>
+                          ▶️
+                        </button>
+                      )}
+                      <button id="btn-stop-audio" className="btn-circle-stop" onClick={handleStop}>
+                        ⏹️
+                      </button>
+                    </div>
+
+                    <div className={`equalizer-wave ${isSpeaking && !isPaused ? 'active' : ''}`}>
+                      <div className="eq-bar"></div>
+                      <div className="eq-bar"></div>
+                      <div className="eq-bar"></div>
+                      <div className="eq-bar"></div>
+                      <div className="eq-bar"></div>
+                    </div>
+
+                    <div className="speed-controls">
+                      <span className="speed-badge">Speed:</span>
+                      {[0.25, 0.5, 0.75, 1.0, 1.25, 1.5].map(r => (
+                        <button 
+                          key={r} 
+                          className={`speed-btn ${speechRate === r ? 'active' : ''}`}
+                          onClick={() => { setSpeechRate(r); if(isSpeaking) handlePlay(); }}
+                        >
+                          {r === 0.5 ? '0.50' : r}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <span>{activeTab === 'hindi' ? '🗣️ Hindi Voice Narration' : '🗣️ Book Reading Mode'}</span>
+                    <span style={{ color: isSpeaking ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
+                      {isSpeaking ? (isPaused ? '⏸️ Paused' : '🔊 Padh raha hai...') : '⏹️ Ready to Speak'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Full-Width: AI Assistant Chat */}
+            <div className={`section-panel-wrap chat-full-width ${mobileTab !== 'chat' ? 'mobile-hidden' : ''}`}>
+              <div className="glass-panel chat-panel-container">
+                <div className="panel-header" style={{ marginBottom: '0.5rem', paddingBottom: '0.5rem' }}>
+                  <div className="panel-title">
+                    <span>🤖 Sahil Bhai AI Voice & Chat</span>
+                  </div>
+                  <div className="sahil-badge" style={{ fontSize: '0.68rem', padding: '0.1rem 0.45rem' }}>✨ 24/7 AI</div>
+                </div>
+
+                <div className="chat-messages-container">
+                  {messages.map((m, i) => (
+                    <div key={i} className={`chat-bubble ${m.sender}`}>
+                      <div className="chat-sender-header">
+                        <span className={`sender-name ${m.sender === 'ai' ? 'ai-name' : 'user-name'}`}>
+                          {m.sender === 'ai' ? '🤖 JGN AI' : '👤 Sahil Bhai'}
+                        </span>
+                      </div>
+                      <div className="chat-text-content">{m.text}</div>
+                      {m.sender === 'ai' && (
+                        <button 
+                          className="chat-voice-replay-btn"
+                          onClick={() => speech.speak(m.text, { lang: 'hi' })}
+                        >
+                          🔊 Aawaz Me Suno
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="quick-chips-row">
+                  {["Is page ka summary batao", "Kathin shabdon ke Hindi meaning samjhao", "Tum kaun ho aur kisne banaya?"].map((q, i) => (
+                    <button key={i} className="quick-chip" onClick={() => handleSendChat(q)}>
+                      ✨ {q}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="chat-input-row">
+                  <input 
+                    type="text" 
+                    className="chat-input" 
+                    placeholder="Sawal likhein ya puchein..."
+                    value={chatInput}
+                    onChange={e => setChatInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleSendChat()}
+                  />
+                  <button className="btn btn-primary btn-chat-send" onClick={() => handleSendChat()}>
+                    ➔
+                  </button>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
